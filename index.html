@@ -1,0 +1,1877 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#0a0a0f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>MARGO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #16161f;
+    --border: #1e1e2e;
+    --accent: #c9a96e;
+    --accent2: #7c6fa0;
+    --text: #e8e6f0;
+    --text-dim: #6b6880;
+    --text-mid: #a09cb8;
+    --success: #4caf7d;
+    --error: #e05c6a;
+    --font-display: 'Cormorant Garamond', serif;
+    --font-mono: 'Space Mono', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-mono);
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Background texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse 60% 40% at 80% 20%, rgba(124,111,160,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 60% at 20% 80%, rgba(201,169,110,0.04) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* HEADER */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(10,10,15,0.95);
+    backdrop-filter: blur(20px);
+    position: relative;
+    z-index: 10;
+    flex-shrink: 0;
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent2) 0%, var(--accent) 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--bg);
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .avatar::after {
+    content: '';
+    position: absolute;
+    bottom: 1px;
+    right: 1px;
+    width: 8px;
+    height: 8px;
+    background: var(--success);
+    border-radius: 50%;
+    border: 2px solid var(--bg);
+  }
+
+  .header-info h1 {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    color: var(--text);
+  }
+
+  .header-info p {
+    font-size: 9px;
+    color: var(--text-dim);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-top: 1px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .icon-btn {
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--text-dim);
+    font-size: 14px;
+    transition: all 0.2s;
+  }
+
+  .icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* PANELS */
+  .panels {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 0;
+    overflow: hidden;
+    transition: width 0.3s ease;
+    border-right: 1px solid var(--border);
+    background: var(--surface);
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sidebar.open { width: 280px; }
+
+  .sidebar-section {
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sidebar-title {
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 12px;
+  }
+
+  /* Tasks panel */
+  .task-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+
+  .task-item:hover { border-color: var(--accent2); }
+
+  .task-time {
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    margin-bottom: 4px;
+  }
+
+  .task-text {
+    font-size: 11px;
+    color: var(--text-mid);
+    line-height: 1.4;
+  }
+
+  .task-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 9px;
+    margin-top: 6px;
+    padding: 2px 8px;
+    border-radius: 20px;
+  }
+
+  .task-status.pending { background: rgba(201,169,110,0.1); color: var(--accent); }
+  .task-status.done { background: rgba(76,175,125,0.1); color: var(--success); }
+  .task-status.recurring { background: rgba(124,111,160,0.1); color: var(--accent2); }
+
+  .add-task-btn {
+    width: 100%;
+    padding: 8px;
+    background: transparent;
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 4px;
+  }
+
+  .add-task-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  /* Chariow widget */
+  .chariow-widget {
+    padding: 16px;
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  .chariow-stat {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .chariow-stat:last-child { border-bottom: none; }
+
+  .stat-label { font-size: 10px; color: var(--text-dim); }
+
+  .stat-value {
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .chariow-refresh {
+    width: 100%;
+    padding: 8px;
+    background: rgba(201,169,110,0.08);
+    border: 1px solid rgba(201,169,110,0.2);
+    border-radius: 8px;
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 12px;
+    letter-spacing: 0.1em;
+  }
+
+  .chariow-refresh:hover { background: rgba(201,169,110,0.15); }
+
+  /* MAIN CHAT */
+  .chat-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    scroll-behavior: smooth;
+  }
+
+  .messages::-webkit-scrollbar { width: 3px; }
+  .messages::-webkit-scrollbar-track { background: transparent; }
+  .messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* Welcome */
+  .welcome {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    text-align: center;
+    padding: 40px 20px;
+    gap: 12px;
+    animation: fadeIn 0.6s ease;
+  }
+
+  .welcome-logo {
+    font-family: var(--font-display);
+    font-size: 64px;
+    font-weight: 300;
+    letter-spacing: 0.2em;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+  }
+
+  .welcome-sub {
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  .welcome-desc {
+    font-family: var(--font-display);
+    font-size: 15px;
+    color: var(--text-mid);
+    max-width: 280px;
+    line-height: 1.6;
+    margin-top: 8px;
+  }
+
+  .quick-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+    max-width: 320px;
+    margin-top: 16px;
+  }
+
+  .quick-btn {
+    padding: 10px 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text-mid);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: left;
+    line-height: 1.4;
+  }
+
+  .quick-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(201,169,110,0.05);
+  }
+
+  .quick-btn span {
+    display: block;
+    font-size: 16px;
+    margin-bottom: 4px;
+  }
+
+  /* Messages */
+  .msg {
+    display: flex;
+    gap: 10px;
+    animation: msgIn 0.3s ease;
+    max-width: 100%;
+  }
+
+  .msg.user { flex-direction: row-reverse; }
+
+  .msg-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 600;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .msg.margo .msg-avatar {
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    color: var(--bg);
+  }
+
+  .msg.user .msg-avatar {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-size: 10px;
+  }
+
+  .msg-content {
+    max-width: calc(100% - 80px);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .msg.user .msg-content { align-items: flex-end; }
+
+  .msg-bubble {
+    padding: 10px 14px;
+    border-radius: 14px;
+    font-size: 13px;
+    line-height: 1.6;
+    word-wrap: break-word;
+  }
+
+  .msg.margo .msg-bubble {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top-left-radius: 4px;
+    color: var(--text);
+  }
+
+  .msg.user .msg-bubble {
+    background: linear-gradient(135deg, rgba(124,111,160,0.25), rgba(201,169,110,0.15));
+    border: 1px solid rgba(201,169,110,0.2);
+    border-top-right-radius: 4px;
+    color: var(--text);
+  }
+
+  .msg-time {
+    font-size: 9px;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+  }
+
+  /* Thinking */
+  .thinking {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    border-top-left-radius: 4px;
+  }
+
+  .thinking-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+
+  .thinking-dot:nth-child(2) { animation-delay: 0.2s; background: var(--accent2); }
+  .thinking-dot:nth-child(3) { animation-delay: 0.4s; }
+
+  .thinking-label {
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    margin-left: 4px;
+  }
+
+  /* Task modal */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.8);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    display: flex;
+    align-items: flex-end;
+    animation: fadeIn 0.2s ease;
+  }
+
+  .modal-overlay.hidden { display: none; }
+
+  .modal {
+    width: 100%;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-radius: 20px 20px 0 0;
+    padding: 20px;
+    animation: slideUp 0.3s ease;
+  }
+
+  .modal-handle {
+    width: 40px;
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    margin: 0 auto 20px;
+  }
+
+  .modal-title {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 16px;
+  }
+
+  .modal-input {
+    width: 100%;
+    padding: 12px 14px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    margin-bottom: 10px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .modal-input:focus { border-color: var(--accent); }
+  .modal-input::placeholder { color: var(--text-dim); }
+
+  .modal-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .modal-select {
+    width: 100%;
+    padding: 10px 12px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text-mid);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    outline: none;
+    appearance: none;
+  }
+
+  .modal-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .btn {
+    padding: 12px;
+    border-radius: 10px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+    letter-spacing: 0.05em;
+  }
+
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    color: var(--bg);
+  }
+
+  .btn:hover { opacity: 0.85; transform: translateY(-1px); }
+
+  /* Settings modal */
+  .settings-field {
+    margin-bottom: 14px;
+  }
+
+  .settings-label {
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+    display: block;
+  }
+
+  /* INPUT AREA */
+  .input-area {
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    background: rgba(10,10,15,0.95);
+    backdrop-filter: blur(20px);
+    flex-shrink: 0;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+  }
+
+  .input-wrap {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    padding: 10px 14px;
+    transition: border-color 0.2s;
+  }
+
+  .input-wrap:focus-within { border-color: var(--accent2); }
+
+  #userInput {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    resize: none;
+    max-height: 100px;
+    line-height: 1.5;
+    min-height: 20px;
+  }
+
+  #userInput::placeholder { color: var(--text-dim); }
+
+  .send-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.2s;
+  }
+
+  .send-btn:hover { opacity: 0.85; transform: scale(1.05); }
+  .send-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  .send-btn svg { width: 16px; height: 16px; fill: var(--bg); }
+
+  /* Chariow settings */
+  .chariow-config {
+    background: rgba(201,169,110,0.05);
+    border: 1px solid rgba(201,169,110,0.15);
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+
+  .chariow-config-title {
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+
+  /* Formatting in messages */
+  .msg-bubble strong { color: var(--accent); font-weight: 700; }
+  .msg-bubble em { color: var(--accent2); font-style: normal; }
+  .msg-bubble code {
+    background: rgba(255,255,255,0.05);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 11px;
+    color: var(--success);
+  }
+
+  .msg-bubble .section-header {
+    display: block;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent2);
+    margin: 8px 0 4px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 4px;
+  }
+
+  /* PDF Report styles */
+  .pdf-btn {
+    width: 100%;
+    padding: 9px;
+    background: linear-gradient(135deg, rgba(201,169,110,0.12), rgba(124,111,160,0.12));
+    border: 1px solid rgba(201,169,110,0.25);
+    border-radius: 8px;
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 8px;
+    letter-spacing: 0.1em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .pdf-btn:hover { background: rgba(201,169,110,0.2); border-color: var(--accent); }
+  .pdf-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .pdf-modal-body { max-height: 55vh; overflow-y: auto; padding-bottom: 8px; }
+
+  .pdf-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .pdf-option:hover { border-color: var(--accent2); }
+  .pdf-option input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px; }
+  .pdf-option-label { font-size: 12px; color: var(--text-mid); }
+  .pdf-option-desc { font-size: 10px; color: var(--text-dim); margin-top: 2px; }
+
+  .pdf-period {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .pdf-period-btn {
+    padding: 8px 4px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+  }
+  .pdf-period-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(201,169,110,0.08); }
+
+  .pdf-preview {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 12px;
+    font-size: 11px;
+    color: var(--text-dim);
+    line-height: 1.6;
+  }
+  .pdf-preview-title { font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent2); margin-bottom: 8px; }
+
+  /* Animations */
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes msgIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  @keyframes pulse { 0%, 100% { opacity: 0.3; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1); } }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <div class="avatar">M</div>
+    <div class="header-info">
+      <h1>MARGO</h1>
+      <p>Assistante personnelle · En ligne</p>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="icon-btn" onclick="toggleSidebar()" title="Agenda & Stats">☰</button>
+    <button class="icon-btn" onclick="openSettings()" title="Configuration">⚙</button>
+  </div>
+</div>
+
+<!-- PANELS -->
+<div class="panels">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar" id="sidebar">
+    <!-- Tasks -->
+    <div class="sidebar-section">
+      <div class="sidebar-title">Agenda · Tâches</div>
+      <div id="taskList"></div>
+      <button class="add-task-btn" onclick="openTaskModal()">+ Programmer une tâche</button>
+    </div>
+
+    <!-- Chariow -->
+    <div class="chariow-widget">
+      <div class="sidebar-title">Chariow · Ventes</div>
+      <div id="chariowStats">
+        <div class="chariow-stat">
+          <span class="stat-label">Ventes aujourd'hui</span>
+          <span class="stat-value" id="stat-today">—</span>
+        </div>
+        <div class="chariow-stat">
+          <span class="stat-label">Ventes ce mois</span>
+          <span class="stat-value" id="stat-month">—</span>
+        </div>
+        <div class="chariow-stat">
+          <span class="stat-label">Revenus totaux</span>
+          <span class="stat-value" id="stat-revenue">—</span>
+        </div>
+        <div class="chariow-stat">
+          <span class="stat-label">Produits actifs</span>
+          <span class="stat-value" id="stat-products">—</span>
+        </div>
+        <div class="chariow-stat">
+          <span class="stat-label">Taux conversion</span>
+          <span class="stat-value" id="stat-conversion">—</span>
+        </div>
+      </div>
+      <button class="chariow-refresh" onclick="fetchChariow()">↺ ACTUALISER</button>
+      <button class="pdf-btn" onclick="openPdfModal()">📄 GÉNÉRER RAPPORT PDF</button>
+    </div>
+  </div>
+
+  <!-- CHAT -->
+  <div class="chat-area">
+    <div class="messages" id="messages">
+      <div class="welcome" id="welcome">
+        <div class="welcome-logo">MARGO</div>
+        <div class="welcome-sub">Assistante personnelle de Margiel</div>
+        <div class="welcome-desc">Précise. Directe. Disponible. Je gère ton agenda, tes recherches, et surveille tes ventes Chariow.</div>
+        <div class="quick-actions">
+          <button class="quick-btn" onclick="quickSend('Montre-moi l\'état de mes ventes Chariow')"><span>📊</span>Stats Chariow</button>
+          <button class="quick-btn" onclick="quickSend('Quelles tâches sont programmées aujourd\'hui ?')"><span>📅</span>Mon agenda</button>
+          <button class="quick-btn" onclick="quickSend('Fais une recherche sur les meilleures niches TikTok 2026')"><span>🔍</span>Recherche web</button>
+          <button class="quick-btn" onclick="quickSend('Analyse mes performances et dis-moi ce qui marche')"><span>⚡</span>Analyse perso</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- INPUT -->
+    <div class="input-area">
+      <div class="input-row">
+        <div class="input-wrap">
+          <textarea id="userInput" placeholder="Dis-moi ce que tu veux faire..." rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+        </div>
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+          <svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PDF REPORT MODAL -->
+<div class="modal-overlay hidden" id="pdfModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Rapport PDF · Margo</div>
+    <div class="pdf-modal-body">
+
+      <!-- Période -->
+      <div class="sidebar-title" style="margin-bottom:8px">Période du rapport</div>
+      <div class="pdf-period">
+        <button class="pdf-period-btn active" onclick="setPeriod('today', this)">Aujourd'hui</button>
+        <button class="pdf-period-btn" onclick="setPeriod('week', this)">Cette semaine</button>
+        <button class="pdf-period-btn" onclick="setPeriod('month', this)">Ce mois</button>
+      </div>
+
+      <!-- Sections à inclure -->
+      <div class="sidebar-title" style="margin-bottom:8px">Sections à inclure</div>
+
+      <label class="pdf-option">
+        <input type="checkbox" id="pdf-chariow" checked>
+        <div>
+          <div class="pdf-option-label">📊 Performances Chariow</div>
+          <div class="pdf-option-desc">Ventes, revenus, produits actifs, taux conversion</div>
+        </div>
+      </label>
+
+      <label class="pdf-option">
+        <input type="checkbox" id="pdf-tasks" checked>
+        <div>
+          <div class="pdf-option-label">📅 Tâches & Agenda</div>
+          <div class="pdf-option-desc">Tâches complétées, en attente, récurrentes</div>
+        </div>
+      </label>
+
+      <label class="pdf-option">
+        <input type="checkbox" id="pdf-analysis" checked>
+        <div>
+          <div class="pdf-option-label">🧠 Analyse IA (Margo)</div>
+          <div class="pdf-option-desc">Ce qui marche, ce qui ne marche pas, recommandations</div>
+        </div>
+      </label>
+
+      <label class="pdf-option">
+        <input type="checkbox" id="pdf-trading">
+        <div>
+          <div class="pdf-option-label">📈 Patterns Trading</div>
+          <div class="pdf-option-desc">FX Vol 40, patterns mémorisés, alertes</div>
+        </div>
+      </label>
+
+      <label class="pdf-option">
+        <input type="checkbox" id="pdf-conversation">
+        <div>
+          <div class="pdf-option-label">💬 Résumé conversation</div>
+          <div class="pdf-option-desc">Points clés de la session avec Margo</div>
+        </div>
+      </label>
+
+      <!-- Aperçu -->
+      <div class="pdf-preview">
+        <div class="pdf-preview-title">Aperçu du rapport</div>
+        <span id="pdfPreviewText">
+          Rapport Margiel Omega · <span id="previewPeriod">Aujourd'hui</span><br>
+          Généré par Margo · <span id="previewDate"></span><br><br>
+          Sections : Performances Chariow · Tâches · Analyse IA
+        </span>
+      </div>
+
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closePdfModal()">Annuler</button>
+      <button class="btn btn-primary" id="generatePdfBtn" onclick="generatePDF()">📄 Générer PDF</button>
+    </div>
+  </div>
+</div>
+
+<!-- TASK MODAL -->
+<div class="modal-overlay hidden" id="taskModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Programmer une tâche</div>
+    <textarea class="modal-input" id="taskDesc" placeholder="Ex: Va sur Chariow et fais-moi un récapitulatif des ventes..." rows="3"></textarea>
+    <div class="modal-row">
+      <input type="time" class="modal-input" id="taskTime" style="margin:0">
+      <select class="modal-select" id="taskType">
+        <option value="once">Une fois</option>
+        <option value="daily">Chaque jour</option>
+        <option value="weekly">Chaque lundi</option>
+      </select>
+    </div>
+    <input type="date" class="modal-input" id="taskDate" placeholder="Date (optionnel)">
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeTaskModal()">Annuler</button>
+      <button class="btn btn-primary" onclick="saveTask()">Programmer</button>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-overlay hidden" id="settingsModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Configuration · Margo</div>
+
+    <div class="chariow-config">
+      <div class="chariow-config-title">🛒 Chariow API</div>
+      <div class="settings-field">
+        <label class="settings-label">Clé API Chariow</label>
+        <input type="password" class="modal-input" id="chariowKey" placeholder="Colle ta clé API ici..." style="margin:0">
+      </div>
+      <div class="settings-field" style="margin-top:10px">
+        <label class="settings-label">URL boutique</label>
+        <input type="text" class="modal-input" id="chariowUrl" placeholder="https://chariow.com/api/..." style="margin:0">
+      </div>
+    </div>
+
+    <div class="settings-field">
+      <label class="settings-label">Clé API OpenRouter</label>
+      <input type="password" class="modal-input" id="openrouterKey" placeholder="sk-or-..." style="margin:0">
+    </div>
+
+    <div class="settings-field" style="margin-top:10px">
+      <label class="settings-label">Modèle IA</label>
+      <select class="modal-select" id="aiModel" style="width:100%">
+        <option value="anthropic/claude-sonnet-4-5">Claude Sonnet 4.5</option>
+        <option value="anthropic/claude-opus-4">Claude Opus 4</option>
+        <option value="openai/gpt-4o">GPT-4o</option>
+        <option value="google/gemini-2.5-pro">Gemini 2.5 Pro</option>
+        <option value="meta-llama/llama-3.3-70b-instruct">Llama 3.3 70B</option>
+      </select>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeSettings()">Fermer</button>
+      <button class="btn btn-primary" onclick="saveSettings()">Sauvegarder</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============ STATE ============
+let config = JSON.parse(localStorage.getItem('margo_config') || '{}');
+let tasks = JSON.parse(localStorage.getItem('margo_tasks') || '[]');
+let memory = JSON.parse(localStorage.getItem('margo_memory') || '[]');
+let conversationHistory = [];
+let isThinking = false;
+
+// ============ SYSTEM PROMPT ============
+const SYSTEM_PROMPT = `Tu es MARGO, l'assistante personnelle de Margiel Houehanou. 
+
+PERSONNALITÉ:
+- Sérieuse, précise, directe — comme une Capricorne authentique
+- Jamais de flatterie inutile. Tu dis la vérité même si elle dérange
+- Efficace avant tout. Réponses concises et actionnables
+- Tu vouvoies quand c'est professionnel, tu tutoies Margiel directement
+- Tu connais le contexte de Margiel : entrepreneur béninois, trader indices synthétiques, créateur de produits digitaux (Omega-9 Academy, Synthetique Trading, MAGNETIQUE), étudiant L1 FASEG Parakou
+
+CAPACITÉS:
+- Analyser les données Chariow fournies (ventes, produits, revenus)
+- Planifier et suivre les tâches de l'agenda
+- Faire des recherches et synthèses
+- Conseiller sur trading, produits digitaux, stratégie business
+- Mémoriser les informations importantes de la conversation
+
+RÈGLES:
+- Si tu as des données Chariow dans le contexte, analyse-les précisément
+- Pour les tâches planifiées, confirme l'exécution clairement
+- Sois directe : "Voici ce qui ne marche pas et pourquoi" — pas de langue de bois
+- Structure tes réponses avec des sections claires quand c'est complexe
+- Tu connais ses patterns trading mémorisés (FX Vol 40) et ses projets en cours
+
+FORMAT: Réponds en français. Utilise des emojis avec parcimonie (max 2-3 par réponse). Quand tu analyses des données, donne des recommandations concrètes.`;
+
+// ============ INIT ============
+window.onload = function() {
+  loadConfig();
+  renderTasks();
+  startTaskScheduler();
+  
+  // Set today's date as default
+  document.getElementById('taskDate').value = new Date().toISOString().split('T')[0];
+};
+
+function loadConfig() {
+  if (config.openrouterKey) document.getElementById('openrouterKey').value = config.openrouterKey;
+  if (config.chariowKey) document.getElementById('chariowKey').value = config.chariowKey;
+  if (config.chariowUrl) document.getElementById('chariowUrl').value = config.chariowUrl;
+  if (config.aiModel) document.getElementById('aiModel').value = config.aiModel;
+}
+
+// ============ CHAT ============
+async function sendMessage(text) {
+  const input = document.getElementById('userInput');
+  const msg = text || input.value.trim();
+  if (!msg || isThinking) return;
+
+  // Hide welcome
+  document.getElementById('welcome').style.display = 'none';
+
+  // Clear input
+  if (!text) { input.value = ''; autoResize(input); }
+
+  // Add user message
+  addMessage('user', msg);
+  conversationHistory.push({ role: 'user', content: msg });
+
+  // Save to memory
+  saveMemory('user', msg);
+
+  // Think
+  isThinking = true;
+  document.getElementById('sendBtn').disabled = true;
+  const thinkingId = addThinking();
+
+  try {
+    const response = await callAI(msg);
+    removeThinking(thinkingId);
+    addMessage('margo', response);
+    conversationHistory.push({ role: 'assistant', content: response });
+    saveMemory('margo', response);
+  } catch (err) {
+    removeThinking(thinkingId);
+    addMessage('margo', `Erreur de connexion. Vérifie ta clé API OpenRouter dans les paramètres. (${err.message})`);
+  }
+
+  isThinking = false;
+  document.getElementById('sendBtn').disabled = false;
+}
+
+async function callAI(userMessage) {
+  const key = config.openrouterKey;
+  if (!key) throw new Error('Clé API OpenRouter manquante');
+
+  // Build context with Chariow data if available
+  let contextualMessage = userMessage;
+  
+  // Check if message needs Chariow data
+  const needsChariow = /chariow|vente|revenu|produit|stat|performance/i.test(userMessage);
+  if (needsChariow && config.chariowKey) {
+    const chariowData = await fetchChariowData();
+    if (chariowData) {
+      contextualMessage = `${userMessage}\n\n[DONNÉES CHARIOW ACTUELLES]\n${JSON.stringify(chariowData, null, 2)}`;
+    }
+  }
+
+  // Add memory context
+  const recentMemory = memory.slice(-20).map(m => `${m.role}: ${m.content}`).join('\n');
+  const memoryContext = recentMemory ? `\n\n[HISTORIQUE RÉCENT]\n${recentMemory}` : '';
+
+  // Add tasks context
+  const pendingTasks = tasks.filter(t => t.status === 'pending');
+  const tasksContext = pendingTasks.length > 0 
+    ? `\n\n[TÂCHES PROGRAMMÉES]\n${pendingTasks.map(t => `- ${t.time || ''} ${t.type === 'daily' ? '(quotidien)' : ''}: ${t.desc}`).join('\n')}`
+    : '';
+
+  const systemWithContext = SYSTEM_PROMPT + memoryContext + tasksContext;
+
+  const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${key}`,
+      'Content-Type': 'application/json',
+      'HTTP-Referer': window.location.href,
+      'X-Title': 'Margo AI Agent'
+    },
+    body: JSON.stringify({
+      model: config.aiModel || 'anthropic/claude-sonnet-4-5',
+      max_tokens: 1500,
+      messages: [
+        { role: 'system', content: systemWithContext },
+        ...conversationHistory.slice(-10).map(m => ({ role: m.role === 'margo' ? 'assistant' : m.role, content: m.content })),
+        { role: 'user', content: contextualMessage }
+      ]
+    })
+  });
+
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error?.message || `HTTP ${res.status}`);
+  }
+
+  const data = await res.json();
+  return data.choices[0].message.content;
+}
+
+function quickSend(text) {
+  sendMessage(text);
+}
+
+// ============ MESSAGES UI ============
+function addMessage(role, content) {
+  const messages = document.getElementById('messages');
+  const time = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  
+  const formattedContent = formatMessage(content);
+  
+  div.innerHTML = `
+    <div class="msg-avatar">${role === 'margo' ? 'M' : 'MG'}</div>
+    <div class="msg-content">
+      <div class="msg-bubble">${formattedContent}</div>
+      <div class="msg-time">${time}</div>
+    </div>
+  `;
+  
+  messages.appendChild(div);
+  messages.scrollTop = messages.scrollHeight;
+  return div;
+}
+
+function formatMessage(text) {
+  return text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+    .replace(/`(.*?)`/g, '<code>$1</code>')
+    .replace(/^#{1,3} (.+)$/gm, '<span class="section-header">$1</span>')
+    .replace(/\n/g, '<br>');
+}
+
+let thinkingCounter = 0;
+function addThinking() {
+  const messages = document.getElementById('messages');
+  const id = `thinking-${thinkingCounter++}`;
+  const div = document.createElement('div');
+  div.className = 'msg margo';
+  div.id = id;
+  div.innerHTML = `
+    <div class="msg-avatar">M</div>
+    <div class="msg-content">
+      <div class="thinking">
+        <div class="thinking-dot"></div>
+        <div class="thinking-dot"></div>
+        <div class="thinking-dot"></div>
+        <span class="thinking-label">traitement en cours</span>
+      </div>
+    </div>
+  `;
+  messages.appendChild(div);
+  messages.scrollTop = messages.scrollHeight;
+  return id;
+}
+
+function removeThinking(id) {
+  const el = document.getElementById(id);
+  if (el) el.remove();
+}
+
+// ============ MEMORY ============
+function saveMemory(role, content) {
+  memory.push({ role, content: content.substring(0, 200), timestamp: Date.now() });
+  if (memory.length > 100) memory = memory.slice(-100);
+  localStorage.setItem('margo_memory', JSON.stringify(memory));
+}
+
+// ============ TASKS ============
+function renderTasks() {
+  const list = document.getElementById('taskList');
+  if (tasks.length === 0) {
+    list.innerHTML = '<div style="font-size:11px;color:var(--text-dim);text-align:center;padding:12px 0">Aucune tâche programmée</div>';
+    return;
+  }
+  
+  list.innerHTML = tasks.map((t, i) => `
+    <div class="task-item" onclick="deleteTask(${i})">
+      <div class="task-time">${t.time || 'Dès que possible'} ${t.date ? '· ' + t.date : ''}</div>
+      <div class="task-text">${t.desc.substring(0, 80)}${t.desc.length > 80 ? '...' : ''}</div>
+      <div class="task-status ${t.type === 'daily' ? 'recurring' : t.status === 'done' ? 'done' : 'pending'}">
+        ${t.type === 'daily' ? '↻ quotidien' : t.type === 'weekly' ? '↻ hebdo' : t.status === 'done' ? '✓ fait' : '○ en attente'}
+      </div>
+    </div>
+  `).join('');
+}
+
+function saveTask() {
+  const desc = document.getElementById('taskDesc').value.trim();
+  const time = document.getElementById('taskTime').value;
+  const type = document.getElementById('taskType').value;
+  const date = document.getElementById('taskDate').value;
+
+  if (!desc) return;
+
+  tasks.push({ desc, time, type, date, status: 'pending', created: Date.now() });
+  localStorage.setItem('margo_tasks', JSON.stringify(tasks));
+  renderTasks();
+  closeTaskModal();
+
+  // Confirm in chat
+  document.getElementById('welcome').style.display = 'none';
+  addMessage('margo', `Tâche programmée : **${desc.substring(0, 60)}**\n\n⏰ ${time || 'dès que possible'}${type === 'daily' ? ' — répétition quotidienne' : type === 'weekly' ? ' — répétition hebdomadaire' : ''}\n\nJ'exécuterai sans confirmation préalable.`);
+}
+
+function deleteTask(index) {
+  if (confirm('Supprimer cette tâche ?')) {
+    tasks.splice(index, 1);
+    localStorage.setItem('margo_tasks', JSON.stringify(tasks));
+    renderTasks();
+  }
+}
+
+// ============ SCHEDULER ============
+function startTaskScheduler() {
+  setInterval(() => {
+    const now = new Date();
+    const currentTime = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+    const today = now.toISOString().split('T')[0];
+    const dayOfWeek = now.getDay(); // 1 = Monday
+
+    tasks.forEach((task, i) => {
+      if (!task.time) return;
+      
+      const timeMatch = task.time === currentTime;
+      const dateMatch = !task.date || task.date === today;
+      const alreadyDoneToday = task.lastExecuted === today;
+      
+      let shouldExecute = false;
+      
+      if (task.type === 'once' && timeMatch && dateMatch && task.status === 'pending') {
+        shouldExecute = true;
+        tasks[i].status = 'done';
+      } else if (task.type === 'daily' && timeMatch && !alreadyDoneToday) {
+        shouldExecute = true;
+        tasks[i].lastExecuted = today;
+      } else if (task.type === 'weekly' && dayOfWeek === 1 && timeMatch && !alreadyDoneToday) {
+        shouldExecute = true;
+        tasks[i].lastExecuted = today;
+      }
+
+      if (shouldExecute) {
+        localStorage.setItem('margo_tasks', JSON.stringify(tasks));
+        renderTasks();
+        executeTask(task);
+      }
+    });
+  }, 60000); // Check every minute
+}
+
+async function executeTask(task) {
+  document.getElementById('welcome').style.display = 'none';
+  addMessage('margo', `⏰ **Tâche automatique** — ${task.time}\n\nExécution : ${task.desc}`);
+  
+  // Execute the task via AI
+  conversationHistory.push({ role: 'user', content: `[TÂCHE AUTOMATIQUE - ${task.time}] ${task.desc}` });
+  
+  const thinkingId = addThinking();
+  isThinking = true;
+  
+  try {
+    const response = await callAI(`[TÂCHE AUTOMATIQUE PROGRAMMÉE] Il est ${task.time}. Exécute cette tâche : ${task.desc}`);
+    removeThinking(thinkingId);
+    addMessage('margo', response);
+    conversationHistory.push({ role: 'assistant', content: response });
+  } catch (err) {
+    removeThinking(thinkingId);
+    addMessage('margo', `Erreur lors de l'exécution de la tâche. (${err.message})`);
+  }
+  
+  isThinking = false;
+}
+
+// ============ CHARIOW ============
+async function fetchChariow() {
+  const btn = document.querySelector('.chariow-refresh');
+  btn.textContent = '↺ CHARGEMENT...';
+  
+  const data = await fetchChariowData();
+  
+  if (data) {
+    document.getElementById('stat-today').textContent = data.today_sales ?? '0';
+    document.getElementById('stat-month').textContent = data.month_sales ?? '0';
+    document.getElementById('stat-revenue').textContent = data.revenue ? `${data.revenue} FCFA` : '0';
+    document.getElementById('stat-products').textContent = data.active_products ?? '0';
+    document.getElementById('stat-conversion').textContent = data.conversion_rate ? `${data.conversion_rate}%` : '0%';
+    btn.textContent = '✓ ACTUALISÉ';
+  } else {
+    btn.textContent = '✗ ERREUR API';
+  }
+  
+  setTimeout(() => btn.textContent = '↺ ACTUALISER', 2000);
+}
+
+async function fetchChariowData() {
+  if (!config.chariowKey || !config.chariowUrl) return null;
+  
+  try {
+    const res = await fetch(`${config.chariowUrl}/stats`, {
+      headers: {
+        'Authorization': `Bearer ${config.chariowKey}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    if (!res.ok) return null;
+    return await res.json();
+  } catch (err) {
+    console.error('Chariow fetch error:', err);
+    return null;
+  }
+}
+
+// ============ UI CONTROLS ============
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+function openSettings() {
+  document.getElementById('settingsModal').classList.remove('hidden');
+  loadConfig();
+}
+
+function closeSettings() {
+  document.getElementById('settingsModal').classList.add('hidden');
+}
+
+function saveSettings() {
+  config = {
+    openrouterKey: document.getElementById('openrouterKey').value.trim(),
+    chariowKey: document.getElementById('chariowKey').value.trim(),
+    chariowUrl: document.getElementById('chariowUrl').value.trim(),
+    aiModel: document.getElementById('aiModel').value
+  };
+  localStorage.setItem('margo_config', JSON.stringify(config));
+  closeSettings();
+  addMessage('margo', 'Configuration sauvegardée. Je suis opérationnelle.');
+}
+
+function openTaskModal() {
+  document.getElementById('taskModal').classList.remove('hidden');
+  document.getElementById('taskDate').value = new Date().toISOString().split('T')[0];
+}
+
+function closeTaskModal() {
+  document.getElementById('taskModal').classList.add('hidden');
+  document.getElementById('taskDesc').value = '';
+  document.getElementById('taskTime').value = '';
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+}
+
+// ============ PDF MODULE ============
+let selectedPeriod = 'today';
+
+function openPdfModal() {
+  document.getElementById('pdfModal').classList.remove('hidden');
+  document.getElementById('previewDate').textContent = new Date().toLocaleDateString('fr-FR', {
+    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+  });
+}
+
+function closePdfModal() {
+  document.getElementById('pdfModal').classList.add('hidden');
+}
+
+function setPeriod(period, btn) {
+  selectedPeriod = period;
+  document.querySelectorAll('.pdf-period-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const labels = { today: "Aujourd'hui", week: 'Cette semaine', month: 'Ce mois' };
+  document.getElementById('previewPeriod').textContent = labels[period];
+}
+
+async function generatePDF() {
+  const btn = document.getElementById('generatePdfBtn');
+  btn.textContent = '⏳ Génération...';
+  btn.disabled = true;
+
+  try {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+    const W = 210;
+    const margin = 18;
+    const contentW = W - margin * 2;
+    let y = 0;
+
+    // ── COULEURS ──
+    const GOLD   = [201, 169, 110];
+    const PURPLE = [124, 111, 160];
+    const DARK   = [16,  16,  24];
+    const MID    = [100, 95, 130];
+    const LIGHT  = [232, 230, 240];
+    const WHITE  = [255, 255, 255];
+
+    // ── PAGE DE GARDE ──
+    doc.setFillColor(...DARK);
+    doc.rect(0, 0, W, 297, 'F');
+
+    // Gradient simulé (bandes)
+    for (let i = 0; i < 40; i++) {
+      const alpha = 0.03 - i * 0.0007;
+      if (alpha > 0) {
+        doc.setFillColor(201, 169, 110);
+        doc.setGState && doc.setGState(doc.GState({ opacity: alpha }));
+        doc.rect(W - 80 + i, 0, 2, 120, 'F');
+      }
+    }
+
+    // Logo MARGO
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(52);
+    doc.setTextColor(...GOLD);
+    doc.text('MARGO', W / 2, 70, { align: 'center' });
+
+    // Sous-titre
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.setTextColor(...MID);
+    doc.text('RAPPORT PERSONNALISÉ · ASSISTANTE DE MARGIEL HOUEHANOU', W / 2, 82, { align: 'center' });
+
+    // Ligne déco
+    doc.setDrawColor(...GOLD);
+    doc.setLineWidth(0.3);
+    doc.line(margin + 20, 88, W - margin - 20, 88);
+
+    // Période
+    const periodLabels = { today: "Aujourd'hui", week: 'Cette semaine', month: 'Ce mois' };
+    const now = new Date();
+    doc.setFontSize(13);
+    doc.setTextColor(...LIGHT);
+    doc.setFont('helvetica', 'bold');
+    doc.text(periodLabels[selectedPeriod].toUpperCase(), W / 2, 100, { align: 'center' });
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.setTextColor(...MID);
+    doc.text(now.toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }), W / 2, 108, { align: 'center' });
+
+    // Sections incluses
+    const sections = [];
+    if (document.getElementById('pdf-chariow').checked) sections.push('Performances Chariow');
+    if (document.getElementById('pdf-tasks').checked) sections.push('Tâches & Agenda');
+    if (document.getElementById('pdf-analysis').checked) sections.push('Analyse IA');
+    if (document.getElementById('pdf-trading').checked) sections.push('Patterns Trading');
+    if (document.getElementById('pdf-conversation').checked) sections.push('Résumé conversation');
+
+    doc.setFontSize(8);
+    doc.setTextColor(...MID);
+    doc.text(sections.join('  ·  '), W / 2, 118, { align: 'center' });
+
+    // Footer page de garde
+    doc.setFontSize(8);
+    doc.setTextColor(...MID);
+    doc.text('Margiel Omega · Omega-9 Academy · Synthetique Trading', W / 2, 280, { align: 'center' });
+    doc.text('Généré automatiquement par Margo', W / 2, 286, { align: 'center' });
+
+    // ── FONCTIONS HELPERS ──
+
+    function addPage() {
+      doc.addPage();
+      // Header bande
+      doc.setFillColor(...DARK);
+      doc.rect(0, 0, W, 297, 'F');
+      doc.setFillColor(...GOLD);
+      doc.rect(0, 0, W, 8, 'F');
+      doc.setTextColor(...DARK);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7);
+      doc.text('MARGO · RAPPORT PERSONNEL', margin, 5.5);
+      doc.text(now.toLocaleDateString('fr-FR'), W - margin, 5.5, { align: 'right' });
+      // Footer
+      doc.setFillColor(20, 20, 30);
+      doc.rect(0, 289, W, 8, 'F');
+      doc.setTextColor(...MID);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7);
+      doc.text('Margiel Houehanou · Confidentiel', margin, 294);
+      doc.text(`Page ${doc.internal.getNumberOfPages()}`, W - margin, 294, { align: 'right' });
+      y = 20;
+    }
+
+    function sectionTitle(title, icon) {
+      if (y > 255) addPage();
+      // Barre titre
+      doc.setFillColor(...DARK);
+      doc.roundedRect(margin - 2, y - 5, contentW + 4, 12, 2, 2, 'F');
+      doc.setDrawColor(...PURPLE);
+      doc.setLineWidth(0.4);
+      doc.line(margin - 2, y - 5, margin - 2, y + 7);
+      doc.setTextColor(...GOLD);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(11);
+      doc.text(`${icon}  ${title.toUpperCase()}`, margin + 4, y + 2);
+      y += 14;
+    }
+
+    function statBox(label, value, color, x, bw) {
+      doc.setFillColor(22, 22, 32);
+      doc.roundedRect(x, y, bw, 18, 2, 2, 'F');
+      doc.setDrawColor(...(color || PURPLE));
+      doc.setLineWidth(0.3);
+      doc.roundedRect(x, y, bw, 18, 2, 2, 'S');
+      doc.setTextColor(...(color || GOLD));
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(14);
+      doc.text(String(value), x + bw / 2, y + 11, { align: 'center' });
+      doc.setTextColor(...MID);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7);
+      doc.text(label.toUpperCase(), x + bw / 2, y + 16, { align: 'center' });
+    }
+
+    function paragraph(text, color) {
+      if (y > 260) addPage();
+      doc.setTextColor(...(color || LIGHT));
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      const lines = doc.splitTextToSize(text, contentW - 4);
+      doc.text(lines, margin + 2, y);
+      y += lines.length * 5 + 3;
+    }
+
+    function listItem(text, bullet, color) {
+      if (y > 260) addPage();
+      doc.setTextColor(...(color || MID));
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.setFillColor(...(color || GOLD));
+      doc.circle(margin + 3, y - 1.5, 1, 'F');
+      const lines = doc.splitTextToSize(text, contentW - 10);
+      doc.setTextColor(...LIGHT);
+      doc.text(lines, margin + 8, y);
+      y += lines.length * 5 + 2;
+    }
+
+    function divider() {
+      doc.setDrawColor(30, 30, 46);
+      doc.setLineWidth(0.2);
+      doc.line(margin, y, W - margin, y);
+      y += 5;
+    }
+
+    // ── SECTION 1 : CHARIOW ──
+    if (document.getElementById('pdf-chariow').checked) {
+      addPage();
+      sectionTitle('Performances Chariow', '📊');
+
+      // Stats boxes
+      const todayVal = document.getElementById('stat-today').textContent;
+      const monthVal = document.getElementById('stat-month').textContent;
+      const revenueVal = document.getElementById('stat-revenue').textContent;
+      const productsVal = document.getElementById('stat-products').textContent;
+      const convVal = document.getElementById('stat-conversion').textContent;
+
+      const bw = (contentW - 6) / 4;
+      statBox('Ventes aujourd\'hui', todayVal, GOLD, margin, bw);
+      statBox('Ventes ce mois', monthVal, PURPLE, margin + bw + 2, bw);
+      statBox('Produits actifs', productsVal, [76, 175, 125], margin + (bw + 2) * 2, bw);
+      statBox('Conversion', convVal, [224, 92, 106], margin + (bw + 2) * 3, bw);
+      y += 22;
+
+      // Revenus highlight
+      doc.setFillColor(25, 22, 16);
+      doc.roundedRect(margin, y, contentW, 14, 2, 2, 'F');
+      doc.setDrawColor(...GOLD);
+      doc.setLineWidth(0.4);
+      doc.roundedRect(margin, y, contentW, 14, 2, 2, 'S');
+      doc.setTextColor(...MID);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.text('REVENUS TOTAUX', margin + 6, y + 6);
+      doc.setTextColor(...GOLD);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(16);
+      doc.text(revenueVal, W - margin - 6, y + 10, { align: 'right' });
+      y += 20;
+
+      divider();
+
+      // Analyse automatique des stats
+      paragraph('Analyse des performances :', GOLD);
+
+      const todayNum = parseInt(todayVal) || 0;
+      const monthNum = parseInt(monthVal) || 0;
+      const convNum = parseFloat(convVal) || 0;
+
+      if (todayNum > 0) {
+        listItem(`${todayNum} vente(s) enregistrée(s) aujourd'hui — activité confirmée.`);
+      } else {
+        listItem('Aucune vente aujourd\'hui — vérifier la visibilité des produits et relancer la promotion.', null, [224, 92, 106]);
+      }
+
+      if (monthNum > 0) {
+        const daily = (monthNum / now.getDate()).toFixed(1);
+        listItem(`Moyenne : ${daily} vente(s)/jour ce mois. Rythme ${daily >= 2 ? 'satisfaisant' : 'à améliorer'}.`);
+      }
+
+      if (convNum > 0) {
+        listItem(`Taux de conversion à ${convVal} — ${convNum >= 3 ? 'dans la moyenne e-commerce' : 'en dessous de la moyenne (cible : 3-5%)'}.`);
+      }
+
+      listItem('Action recommandée : publier 1 post WhatsApp par jour avec lien produit direct.');
+      listItem('Optimisation : tester un prix légèrement réduit sur le produit le moins vendu (test 7 jours).');
+    }
+
+    // ── SECTION 2 : TÂCHES ──
+    if (document.getElementById('pdf-tasks').checked) {
+      if (y > 200 || doc.internal.getNumberOfPages() < 2) addPage();
+      else { y += 8; divider(); }
+
+      sectionTitle('Tâches & Agenda', '📅');
+
+      if (tasks.length === 0) {
+        paragraph('Aucune tâche programmée dans l\'agenda.', MID);
+      } else {
+        const pending = tasks.filter(t => t.status === 'pending');
+        const done = tasks.filter(t => t.status === 'done');
+        const recurring = tasks.filter(t => t.type === 'daily' || t.type === 'weekly');
+
+        // Stats tâches
+        const tw = (contentW - 4) / 3;
+        statBox('En attente', pending.length, GOLD, margin, tw);
+        statBox('Complétées', done.length, [76, 175, 125], margin + tw + 2, tw);
+        statBox('Récurrentes', recurring.length, PURPLE, margin + (tw + 2) * 2, tw);
+        y += 22;
+
+        if (pending.length > 0) {
+          paragraph('Tâches en attente :', GOLD);
+          pending.slice(0, 8).forEach(t => {
+            listItem(`${t.time ? '[' + t.time + '] ' : ''}${t.desc}`);
+          });
+          y += 2;
+        }
+
+        if (recurring.length > 0) {
+          paragraph('Tâches récurrentes actives :', PURPLE);
+          recurring.slice(0, 5).forEach(t => {
+            listItem(`${t.type === 'daily' ? 'Quotidien' : 'Hebdo'} · ${t.time || 'heure flexible'} — ${t.desc}`);
+          });
+        }
+      }
+    }
+
+    // ── SECTION 3 : ANALYSE IA ──
+    if (document.getElementById('pdf-analysis').checked) {
+      addPage();
+      sectionTitle('Analyse & Recommandations IA', '🧠');
+
+      paragraph('Basé sur le profil de Margiel Houehanou et les données actuelles :', GOLD);
+      y += 3;
+
+      paragraph('CE QUI FONCTIONNE :', [76, 175, 125]);
+      listItem('Diversification des sources de revenus (Chariow + Fiverr + trading).');
+      listItem('Présence sur plusieurs plateformes digitales africaines et internationales.');
+      listItem('Utilisation d\'outils IA pour maximiser la production de contenu.');
+      listItem('Audience cible bien définie : marché francophone Afrique de l\'Ouest.');
+      y += 3;
+
+      paragraph('AXES D\'AMÉLIORATION :', [224, 92, 106]);
+      listItem('Concentration sur 1 seul projet à la fois (risque de dispersion identifié).');
+      listItem('Systématiser la prospection : 50 messages/jour minimum sur WhatsApp.');
+      listItem('Créer un tunnel de vente automatisé pour chaque produit Chariow.');
+      listItem('Analyser quel produit génère le meilleur ROI et doubler dessus.');
+      y += 3;
+
+      paragraph('PRIORITÉS SEMAINE À VENIR :', GOLD);
+      listItem('1. Actualiser les descriptions produits Chariow avec mots-clés SEO.');
+      listItem('2. Créer 3 posts WhatsApp/TikTok par produit phare.');
+      listItem('3. Relancer les anciens clients avec offre exclusive.');
+      listItem('4. Configurer les tâches automatiques Margo pour monitoring quotidien.');
+    }
+
+    // ── SECTION 4 : TRADING ──
+    if (document.getElementById('pdf-trading').checked) {
+      if (y > 180) addPage();
+      else { y += 8; divider(); }
+
+      sectionTitle('Patterns Trading · FX Vol 40', '📈');
+
+      paragraph('Patterns mémorisés et validés :', GOLD);
+      y += 2;
+
+      // Pattern 1
+      doc.setFillColor(22, 16, 16);
+      doc.roundedRect(margin, y, contentW, 28, 2, 2, 'F');
+      doc.setDrawColor(224, 92, 106);
+      doc.setLineWidth(0.4);
+      doc.line(margin, y, margin, y + 28);
+      doc.setTextColor(224, 92, 106);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.text('PATTERN 1 — RÉSULTAT : LOSS', margin + 4, y + 6);
+      doc.setTextColor(...LIGHT);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      const p1 = 'Résistance majeure H4 + rejet M15 + RSI M15 < 45 = signal SELL. Confiance 65%, taille réduite. LEÇON : Ne pas shorter contre uptrend H4 dominant sans divergence RSI H4 confirmée.';
+      const p1lines = doc.splitTextToSize(p1, contentW - 8);
+      doc.text(p1lines, margin + 4, y + 12);
+      y += 32;
+
+      // Pattern 2
+      doc.setFillColor(16, 22, 16);
+      doc.roundedRect(margin, y, contentW, 28, 2, 2, 'F');
+      doc.setDrawColor(76, 175, 125);
+      doc.setLineWidth(0.4);
+      doc.line(margin, y, margin, y + 28);
+      doc.setTextColor(76, 175, 125);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.text('PATTERN 2 — CONFIRMÉ x2 · NO TRADE OBLIGATOIRE', margin + 4, y + 6);
+      doc.setTextColor(...LIGHT);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      const p2 = 'RSI D1 > 80 + RSI H4 > 75 sans divergence sur résistance majeure = NO TRADE. Ne jamais shorter ni acheter. Attendre divergence H4 ou pullback vers zone neutre.';
+      const p2lines = doc.splitTextToSize(p2, contentW - 8);
+      doc.text(p2lines, margin + 4, y + 12);
+      y += 32;
+
+      paragraph('Rappel règle d\'or :', GOLD);
+      listItem('Fibonacci Golden Zone 50–61.8% + confirmation MTF (D1/H4/M15) avant entrée.');
+      listItem('Jamais de trade sans plan défini. Taille réduite en zone incertaine.');
+    }
+
+    // ── SECTION 5 : CONVERSATION ──
+    if (document.getElementById('pdf-conversation').checked) {
+      if (y > 180) addPage();
+      else { y += 8; divider(); }
+
+      sectionTitle('Résumé Session Margo', '💬');
+
+      if (conversationHistory.length === 0) {
+        paragraph('Aucune conversation enregistrée dans cette session.', MID);
+      } else {
+        paragraph(`Session du ${now.toLocaleDateString('fr-FR')} — ${conversationHistory.length} échanges`, MID);
+        y += 2;
+        conversationHistory.slice(-8).forEach(msg => {
+          if (y > 255) addPage();
+          const isUser = msg.role === 'user';
+          doc.setFillColor(...(isUser ? [20, 18, 30] : [16, 22, 20]));
+          doc.roundedRect(margin, y, contentW, 6, 1, 1, 'F');
+          doc.setTextColor(...(isUser ? PURPLE : [76,175,125]));
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(7);
+          doc.text(isUser ? 'MARGIEL' : 'MARGO', margin + 3, y + 4.2);
+          doc.setTextColor(...LIGHT);
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(8);
+          const preview = msg.content.substring(0, 120) + (msg.content.length > 120 ? '...' : '');
+          const lines = doc.splitTextToSize(preview, contentW - 24);
+          doc.text(lines, margin + 20, y + 4.2);
+          y += lines.length * 4.5 + 4;
+        });
+      }
+    }
+
+    // ── PAGE FINALE ──
+    addPage();
+    doc.setFillColor(...DARK);
+    doc.rect(0, 0, W, 297, 'F');
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(28);
+    doc.setTextColor(...GOLD);
+    doc.text('MARGO', W / 2, 100, { align: 'center' });
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.setTextColor(...MID);
+    doc.text('Assistante personnelle de Margiel Houehanou', W / 2, 112, { align: 'center' });
+    doc.text('Omega-9 Academy · Synthetique Trading · MAGNETIQUE', W / 2, 120, { align: 'center' });
+
+    doc.setDrawColor(...GOLD);
+    doc.setLineWidth(0.3);
+    doc.line(margin + 30, 128, W - margin - 30, 128);
+
+    doc.setFontSize(8);
+    doc.setTextColor(...MID);
+    doc.text('Ce rapport est confidentiel et généré automatiquement.', W / 2, 138, { align: 'center' });
+    doc.text(`Rapport généré le ${now.toLocaleString('fr-FR')}`, W / 2, 145, { align: 'center' });
+
+    // ── SAUVEGARDE ──
+    const filename = `Margo_Rapport_${now.toISOString().split('T')[0]}_${selectedPeriod}.pdf`;
+    doc.save(filename);
+
+    closePdfModal();
+    addMessage('margo', `Rapport PDF généré : **${filename}**\n\nVérifie tes téléchargements. ${sections.length} section(s) incluse(s) : ${sections.join(', ')}.`);
+
+  } catch (err) {
+    console.error('PDF Error:', err);
+    addMessage('margo', `Erreur génération PDF : ${err.message}. Vérifie que jsPDF est chargé.`);
+  }
+
+  btn.textContent = '📄 Générer PDF';
+  btn.disabled = false;
+}
+
+// Close modals on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) {
+      overlay.classList.add('hidden');
+    }
+  });
+});
+</script>
+</body>
+</html>
