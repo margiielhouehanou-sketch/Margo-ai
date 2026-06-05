@@ -808,6 +808,12 @@
       <button class="add-task-btn" onclick="openTaskModal()">+ Programmer une tâche</button>
     </div>
 
+    <!-- Ebook Creator -->
+    <div class="sidebar-section">
+      <div class="sidebar-title">Ebook &middot; Cr&eacute;ateur</div>
+      <button class="pdf-btn" style="margin-top:0;background:linear-gradient(135deg,rgba(124,111,160,0.15),rgba(201,169,110,0.1));border-color:rgba(124,111,160,0.3);color:var(--accent2)" onclick="openEbookModal()">✦ CRÉER COUVERTURE EBOOK</button>
+    </div>
+
     <!-- Chariow -->
     <div class="chariow-widget">
       <div class="sidebar-title">Chariow · Ventes</div>
@@ -869,6 +875,90 @@
 </div>
 
 <!-- PDF REPORT MODAL -->
+
+<!-- EBOOK CREATOR MODAL -->
+<div class="modal-overlay hidden" id="ebookModal">
+  <div class="modal" style="max-height:90vh;overflow-y:auto">
+    <div class="modal-handle"></div>
+    <div class="modal-title">✦ Créateur de Couverture Ebook</div>
+
+    <!-- Étape 1 : Infos produit -->
+    <div id="ebookStep1">
+      <div class="sidebar-title" style="margin-bottom:8px">Informations du produit</div>
+
+      <div class="settings-field">
+        <label class="settings-label">Titre de l'ebook *</label>
+        <input type="text" class="modal-input" id="ebookTitle" placeholder="Ex: Pression Zéro, Trading Synthétique..." style="margin:0">
+      </div>
+
+      <div class="settings-field" style="margin-top:10px">
+        <label class="settings-label">Sous-titre (optionnel)</label>
+        <input type="text" class="modal-input" id="ebookSubtitle" placeholder="Ex: Le guide complet pour débutants..." style="margin:0">
+      </div>
+
+      <div class="settings-field" style="margin-top:10px">
+        <label class="settings-label">Auteur</label>
+        <input type="text" class="modal-input" id="ebookAuthor" placeholder="Margiel Houehanou" style="margin:0" value="Margiel Houehanou">
+      </div>
+
+      <div class="settings-field" style="margin-top:10px">
+        <label class="settings-label">Catégorie / Niche *</label>
+        <select class="modal-select" id="ebookNiche" style="width:100%" onchange="updateEbookStyle()">
+          <option value="trading">📈 Trading / Finance</option>
+          <option value="sante">💚 Santé / Bien-être</option>
+          <option value="tiktok">🎵 TikTok / Marketing Digital</option>
+          <option value="psychologie">🧠 Psychologie / Dark Psychology</option>
+          <option value="business">💼 Business / Entrepreneuriat</option>
+          <option value="seduction">🔥 Séduction / Relations</option>
+          <option value="spirituel">✨ Spirituel / Ésotérique</option>
+          <option value="ia">🤖 Intelligence Artificielle</option>
+        </select>
+      </div>
+
+      <div class="settings-field" style="margin-top:10px">
+        <label class="settings-label">Description courte (pour générer l'image)</label>
+        <textarea class="modal-input" id="ebookDesc" placeholder="Ex: Guide pratique sur la gestion de la pression artérielle avec des plantes ouest-africaines..." rows="3" style="margin:0"></textarea>
+      </div>
+
+      <!-- Aperçu style détecté -->
+      <div id="ebookStylePreview" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px;margin-top:10px">
+        <div class="sidebar-title" style="margin-bottom:6px">Style détecté automatiquement</div>
+        <div id="stylePreviewContent" style="font-size:11px;color:var(--text-mid);line-height:1.6"></div>
+      </div>
+
+      <div class="modal-actions" style="margin-top:14px">
+        <button class="btn btn-secondary" onclick="closeEbookModal()">Annuler</button>
+        <button class="btn btn-primary" onclick="generateEbookCover()">✦ Générer la couverture</button>
+      </div>
+    </div>
+
+    <!-- Résultat -->
+    <div id="ebookResult" style="display:none">
+      <div class="sidebar-title" style="margin-bottom:10px">Couverture générée</div>
+
+      <!-- Canvas preview -->
+      <div style="position:relative;width:100%;border-radius:10px;overflow:hidden;margin-bottom:12px;box-shadow:0 8px 32px rgba(0,0,0,0.6)">
+        <canvas id="ebookCanvas" style="width:100%;height:auto;display:block"></canvas>
+        <div id="ebookLoading" style="position:absolute;inset:0;background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px">
+          <div style="display:flex;gap:6px">
+            <div class="thinking-dot"></div>
+            <div class="thinking-dot"></div>
+            <div class="thinking-dot"></div>
+          </div>
+          <div style="font-size:10px;color:var(--text-dim);letter-spacing:0.1em" id="ebookLoadingText">Génération en cours...</div>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+        <button class="btn btn-secondary" onclick="regenerateEbook()">↺ Régénérer</button>
+        <button class="btn btn-primary" onclick="downloadEbookCover()">↓ Télécharger PNG</button>
+      </div>
+      <button class="btn btn-secondary" style="width:100%;margin-bottom:8px" onclick="backToEbookForm()">← Modifier</button>
+    </div>
+
+  </div>
+</div>
 <div class="modal-overlay hidden" id="pdfModal">
   <div class="modal">
     <div class="modal-handle"></div>
@@ -1862,6 +1952,464 @@ async function generatePDF() {
 
   btn.textContent = '📄 Générer PDF';
   btn.disabled = false;
+}
+
+// ============ EBOOK CREATOR MODULE ============
+
+const EBOOK_STYLES = {
+  trading: {
+    label: 'Sombre · Premium · Or & Noir',
+    bg: ['#0a0a0f', '#0f0a00'],
+    accent: '#c9a96e',
+    accent2: '#7c6fa0',
+    textColor: '#e8e6f0',
+    dimColor: '#6b6880',
+    mood: 'dark premium financial',
+    imagePrompt: 'dark premium financial, trading charts, gold accents, cinematic lighting, professional',
+    emoji: '📈'
+  },
+  sante: {
+    label: 'Naturel · Vert · Lumineux',
+    bg: ['#050f08', '#0a1a0e'],
+    accent: '#4caf7d',
+    accent2: '#81c784',
+    textColor: '#e8f5e9',
+    dimColor: '#558b6e',
+    mood: 'natural health wellness',
+    imagePrompt: 'natural health, african plants, green nature, soft lighting, wellness, organic',
+    emoji: '💚'
+  },
+  tiktok: {
+    label: 'Vibrant · Rose & Violet · Moderne',
+    bg: ['#0a0010', '#100010'],
+    accent: '#ff2d78',
+    accent2: '#7c4dff',
+    textColor: '#ffffff',
+    dimColor: '#9e9e9e',
+    mood: 'vibrant social media trendy',
+    imagePrompt: 'vibrant social media, neon colors, modern digital, trendy, youth culture, dynamic',
+    emoji: '🎵'
+  },
+  psychologie: {
+    label: 'Mystérieux · Rouge & Noir',
+    bg: ['#0a0005', '#150008'],
+    accent: '#e05c6a',
+    accent2: '#9c27b0',
+    textColor: '#f3e5f5',
+    dimColor: '#7b5e7b',
+    mood: 'dark psychology mysterious',
+    imagePrompt: 'dark psychology, mysterious shadows, deep purple and red, dramatic lighting, mind manipulation',
+    emoji: '🧠'
+  },
+  business: {
+    label: 'Professionnel · Bleu & Argent',
+    bg: ['#020810', '#050d1a'],
+    accent: '#4fc3f7',
+    accent2: '#0288d1',
+    textColor: '#e1f5fe',
+    dimColor: '#4a90a4',
+    mood: 'professional business modern',
+    imagePrompt: 'professional business, modern office, blue steel, entrepreneurship, success, corporate',
+    emoji: '💼'
+  },
+  seduction: {
+    label: 'Sensuel · Rouge · Élégant',
+    bg: ['#0f0005', '#1a0008'],
+    accent: '#f44336',
+    accent2: '#e91e63',
+    textColor: '#fce4ec',
+    dimColor: '#8d5a64',
+    mood: 'sensual elegant romantic',
+    imagePrompt: 'elegant seduction, deep red roses, luxury, sophisticated, intimate lighting, premium',
+    emoji: '🔥'
+  },
+  spirituel: {
+    label: 'Mystique · Or & Violet Profond',
+    bg: ['#050010', '#0a0520'],
+    accent: '#c9a96e',
+    accent2: '#ce93d8',
+    textColor: '#ede7f6',
+    dimColor: '#7b6a8d',
+    mood: 'mystical spiritual esoteric',
+    imagePrompt: 'mystical esoteric, sacred geometry, golden light, cosmic stars, kabbalah, divine energy',
+    emoji: '✨'
+  },
+  ia: {
+    label: 'Futuriste · Cyan & Noir',
+    bg: ['#000a0f', '#001018'],
+    accent: '#00e5ff',
+    accent2: '#00b0ff',
+    textColor: '#e0f7fa',
+    dimColor: '#4a7a8a',
+    mood: 'futuristic AI technology',
+    imagePrompt: 'futuristic AI, neural networks, glowing circuits, cyber technology, digital brain, neon cyan',
+    emoji: '🤖'
+  }
+};
+
+let currentEbookData = null;
+let generatedImageUrl = null;
+
+function openEbookModal() {
+  document.getElementById('ebookModal').classList.remove('hidden');
+  document.getElementById('ebookStep1').style.display = 'block';
+  document.getElementById('ebookResult').style.display = 'none';
+  updateEbookStyle();
+}
+
+function closeEbookModal() {
+  document.getElementById('ebookModal').classList.add('hidden');
+}
+
+function backToEbookForm() {
+  document.getElementById('ebookStep1').style.display = 'block';
+  document.getElementById('ebookResult').style.display = 'none';
+}
+
+function updateEbookStyle() {
+  const niche = document.getElementById('ebookNiche').value;
+  const style = EBOOK_STYLES[niche];
+  const preview = document.getElementById('stylePreviewContent');
+  preview.innerHTML = `
+    <span style="color:${style.accent}">${style.emoji} ${style.label}</span><br>
+    Ambiance : <em style="color:var(--text-mid)">${style.mood}</em>
+  `;
+}
+
+async function generateEbookCover() {
+  const title = document.getElementById('ebookTitle').value.trim();
+  const subtitle = document.getElementById('ebookSubtitle').value.trim();
+  const author = document.getElementById('ebookAuthor').value.trim() || 'Margiel Houehanou';
+  const niche = document.getElementById('ebookNiche').value;
+  const desc = document.getElementById('ebookDesc').value.trim();
+
+  if (!title) {
+    addMessage('margo', 'Titre de l\'ebook manquant. Remplis le champ titre.');
+    return;
+  }
+
+  currentEbookData = { title, subtitle, author, niche, desc };
+  const style = EBOOK_STYLES[niche];
+
+  // Affiche résultat
+  document.getElementById('ebookStep1').style.display = 'none';
+  document.getElementById('ebookResult').style.display = 'block';
+  document.getElementById('ebookLoading').style.display = 'flex';
+  document.getElementById('ebookLoadingText').textContent = 'Génération de l\'image IA...';
+
+  try {
+    // Génère image via OpenRouter (DALL-E 3 ou Flux)
+    const imageUrl = await generateEbookImage(title, desc, style);
+    generatedImageUrl = imageUrl;
+
+    document.getElementById('ebookLoadingText').textContent = 'Composition de la couverture...';
+
+    // Compose la couverture finale sur canvas
+    await composeEbookCanvas(title, subtitle, author, style, imageUrl);
+
+    document.getElementById('ebookLoading').style.display = 'none';
+
+    // Notif dans chat
+    document.getElementById('welcome').style.display = 'none';
+    addMessage('margo', `Couverture générée : **${title}**\n\nStyle : ${style.emoji} ${style.label}\n\nTélécharge le PNG et importe dans Canva pour ajustements fins si besoin.`);
+
+  } catch (err) {
+    document.getElementById('ebookLoadingText').textContent = 'Erreur — composition sans image IA...';
+    // Fallback : couverture sans image IA (design pur)
+    await composeEbookCanvas(title, subtitle, author, style, null);
+    document.getElementById('ebookLoading').style.display = 'none';
+    addMessage('margo', `Couverture design générée (sans image IA — vérifie ta clé OpenRouter).\n\nErreur : ${err.message}`);
+  }
+}
+
+async function generateEbookImage(title, desc, style) {
+  if (!config.openrouterKey) throw new Error('Clé OpenRouter manquante');
+
+  const prompt = `Book cover art for ebook titled "${title}". ${desc ? desc + '.' : ''} Style: ${style.imagePrompt}. Ultra realistic, cinematic, 8K, professional book cover photography, no text, no letters, no words.`;
+
+  const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${config.openrouterKey}`,
+      'Content-Type': 'application/json',
+      'HTTP-Referer': window.location.href,
+      'X-Title': 'Margo Ebook Creator'
+    },
+    body: JSON.stringify({
+      model: 'openai/dall-e-3',
+      max_tokens: 100,
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+
+  if (!res.ok) throw new Error(`OpenRouter: HTTP ${res.status}`);
+  const data = await res.json();
+
+  // DALL-E retourne URL dans le contenu
+  const content = data.choices?.[0]?.message?.content || '';
+  const urlMatch = content.match(/https?:\/\/[^\s"]+/);
+  if (urlMatch) return urlMatch[0];
+
+  // Essaie format image direct
+  if (data.choices?.[0]?.message?.content?.[0]?.image_url?.url) {
+    return data.choices[0].message.content[0].image_url.url;
+  }
+
+  throw new Error('URL image non trouvée dans la réponse');
+}
+
+async function composeEbookCanvas(title, subtitle, author, style, imageUrl) {
+  const canvas = document.getElementById('ebookCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // Dimensions A5 proportionnelles (haute résolution)
+  const W = 800;
+  const H = 1130;
+  canvas.width = W;
+  canvas.height = H;
+
+  // ── FOND ──
+  const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+  bgGrad.addColorStop(0, style.bg[0]);
+  bgGrad.addColorStop(1, style.bg[1]);
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // ── IMAGE IA (si disponible) ──
+  if (imageUrl) {
+    try {
+      const img = await loadImage(imageUrl);
+      // Zone image : haut de la couverture
+      ctx.save();
+      ctx.globalAlpha = 0.75;
+      // Couvre toute la couverture
+      const imgRatio = img.width / img.height;
+      const canvasRatio = W / H;
+      let drawW, drawH, drawX, drawY;
+      if (imgRatio > canvasRatio) {
+        drawH = H;
+        drawW = H * imgRatio;
+        drawX = (W - drawW) / 2;
+        drawY = 0;
+      } else {
+        drawW = W;
+        drawH = W / imgRatio;
+        drawX = 0;
+        drawY = (H - drawH) / 2;
+      }
+      ctx.drawImage(img, drawX, drawY, drawW, drawH);
+      ctx.restore();
+
+      // Overlay gradient pour lisibilité texte
+      const overlay = ctx.createLinearGradient(0, 0, 0, H);
+      overlay.addColorStop(0, style.bg[0] + 'cc');
+      overlay.addColorStop(0.3, style.bg[0] + '44');
+      overlay.addColorStop(0.65, style.bg[0] + '88');
+      overlay.addColorStop(1, style.bg[0] + 'ff');
+      ctx.fillStyle = overlay;
+      ctx.fillRect(0, 0, W, H);
+    } catch(e) {
+      console.log('Image load failed, using design only');
+    }
+  }
+
+  // ── ÉLÉMENTS DÉCORATIFS ──
+  // Ligne accent haut
+  ctx.strokeStyle = style.accent;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(50, 50);
+  ctx.lineTo(W - 50, 50);
+  ctx.stroke();
+
+  // Ligne accent bas
+  ctx.beginPath();
+  ctx.moveTo(50, H - 50);
+  ctx.lineTo(W - 50, H - 50);
+  ctx.stroke();
+
+  // Coins décoratifs
+  const cornerSize = 20;
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = style.accent;
+  // Top-left
+  ctx.beginPath(); ctx.moveTo(30, 50); ctx.lineTo(30, 30); ctx.lineTo(50, 30); ctx.stroke();
+  // Top-right
+  ctx.beginPath(); ctx.moveTo(W-30, 50); ctx.lineTo(W-30, 30); ctx.lineTo(W-50, 30); ctx.stroke();
+  // Bot-left
+  ctx.beginPath(); ctx.moveTo(30, H-50); ctx.lineTo(30, H-30); ctx.lineTo(50, H-30); ctx.stroke();
+  // Bot-right
+  ctx.beginPath(); ctx.moveTo(W-30, H-50); ctx.lineTo(W-30, H-30); ctx.lineTo(W-50, H-30); ctx.stroke();
+
+  // Ligne séparatrice milieu
+  ctx.strokeStyle = style.accent + '44';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(60, H * 0.72);
+  ctx.lineTo(W - 60, H * 0.72);
+  ctx.stroke();
+
+  // ── BADGE COLLECTION (haut) ──
+  const badgeY = 80;
+  ctx.fillStyle = style.accent + '22';
+  roundRect(ctx, W/2 - 100, badgeY - 14, 200, 24, 12);
+  ctx.fill();
+  ctx.strokeStyle = style.accent + '66';
+  ctx.lineWidth = 1;
+  roundRect(ctx, W/2 - 100, badgeY - 14, 200, 24, 12);
+  ctx.stroke();
+  ctx.fillStyle = style.accent;
+  ctx.font = `500 11px 'Space Mono', monospace`;
+  ctx.textAlign = 'center';
+  ctx.fillText('OMEGA-9 ACADEMY', W/2, badgeY + 2);
+
+  // ── TITRE PRINCIPAL ──
+  ctx.textAlign = 'center';
+  ctx.fillStyle = style.textColor;
+
+  // Taille adaptative selon longueur du titre
+  const titleLines = wrapText(ctx, title.toUpperCase(), W - 100, 72);
+  let titleFontSize = 72;
+  if (title.length > 20) titleFontSize = 58;
+  if (title.length > 30) titleFontSize = 46;
+  if (titleLines.length > 2) titleFontSize -= 8;
+
+  ctx.font = `bold ${titleFontSize}px Georgia, serif`;
+  ctx.fillStyle = '#ffffff';
+
+  // Ombre titre
+  ctx.shadowColor = style.accent + '88';
+  ctx.shadowBlur = 20;
+
+  const titleStartY = H * 0.55;
+  const lineHeight = titleFontSize * 1.15;
+  const wrappedTitle = wrapText(ctx, title.toUpperCase(), W - 80, titleFontSize);
+  wrappedTitle.forEach((line, i) => {
+    ctx.fillText(line, W/2, titleStartY + i * lineHeight);
+  });
+
+  ctx.shadowBlur = 0;
+
+  // ── TRAIT DÉCO SOUS TITRE ──
+  const afterTitleY = titleStartY + wrappedTitle.length * lineHeight + 16;
+  const traitW = Math.min(title.length * 12, 300);
+  ctx.strokeStyle = style.accent;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(W/2 - traitW/2, afterTitleY);
+  ctx.lineTo(W/2 + traitW/2, afterTitleY);
+  ctx.stroke();
+
+  // Point central
+  ctx.fillStyle = style.accent;
+  ctx.beginPath();
+  ctx.arc(W/2, afterTitleY, 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  // ── SOUS-TITRE ──
+  if (subtitle) {
+    ctx.font = `italic 22px Georgia, serif`;
+    ctx.fillStyle = style.accent;
+    ctx.shadowColor = 'rgba(0,0,0,0.5)';
+    ctx.shadowBlur = 8;
+    const subLines = wrapText(ctx, subtitle, W - 120, 22);
+    subLines.forEach((line, i) => {
+      ctx.fillText(line, W/2, afterTitleY + 30 + i * 30);
+    });
+    ctx.shadowBlur = 0;
+  }
+
+  // ── AUTEUR (bas) ──
+  const authorY = H - 90;
+
+  // Ligne déco auteur
+  ctx.strokeStyle = style.accent2 + '66';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(W/2 - 80, authorY - 20);
+  ctx.lineTo(W/2 + 80, authorY - 20);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.font = `500 16px 'Space Mono', monospace`;
+  ctx.fillStyle = style.accent2;
+  ctx.fillText(author.toUpperCase(), W/2, authorY);
+
+  // ── NUMÉRO ÉDITION / PRIX (optionnel bas droit) ──
+  ctx.font = `10px 'Space Mono', monospace`;
+  ctx.fillStyle = style.accent + '88';
+  ctx.textAlign = 'right';
+  ctx.fillText('ÉDITION 2026', W - 50, H - 55);
+
+  // ── WATERMARK LÉGER MARGO ──
+  ctx.font = `9px 'Space Mono', monospace`;
+  ctx.fillStyle = style.accent + '33';
+  ctx.textAlign = 'center';
+  ctx.fillText('CRÉÉ PAR MARGO ✦ MARGIEL OMEGA', W/2, H - 20);
+}
+
+function loadImage(url) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('Image load failed'));
+    img.src = url;
+    setTimeout(() => reject(new Error('Image timeout')), 15000);
+  });
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function wrapText(ctx, text, maxWidth, fontSize) {
+  ctx.font = `bold ${fontSize}px Georgia, serif`;
+  const words = text.split(' ');
+  const lines = [];
+  let current = '';
+  for (const word of words) {
+    const test = current ? current + ' ' + word : word;
+    if (ctx.measureText(test).width > maxWidth && current) {
+      lines.push(current);
+      current = word;
+    } else {
+      current = test;
+    }
+  }
+  if (current) lines.push(current);
+  return lines;
+}
+
+function regenerateEbook() {
+  if (currentEbookData) {
+    document.getElementById('ebookStep1').style.display = 'block';
+    document.getElementById('ebookResult').style.display = 'none';
+  }
+}
+
+function downloadEbookCover() {
+  const canvas = document.getElementById('ebookCanvas');
+  const title = currentEbookData?.title || 'ebook';
+  const filename = `Couverture_${title.replace(/\s+/g, '_')}_Margo.png`;
+
+  const link = document.createElement('a');
+  link.download = filename;
+  link.href = canvas.toDataURL('image/png', 1.0);
+  link.click();
+
+  addMessage('margo', `PNG téléchargé : **${filename}**\n\nRésolution : 800×1130px (A5 haute qualité).\n\nProchain : importe dans Canva pour ajuster texte ou exporter en PDF prêt à vendre.`);
 }
 
 // Close modals on overlay click
